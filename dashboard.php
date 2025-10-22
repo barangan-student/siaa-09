@@ -17,6 +17,7 @@ $currentUserId = $rbac->getCurrentUserId();
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <div id="ajax-message-container"></div>
 <div class="container">
     <div style="display: flex; justify-content: space-between; align-items: center;">
         <h1>Admin Dashboard</h1>
@@ -96,16 +97,23 @@ $currentUserId = $rbac->getCurrentUserId();
         <input type="hidden" name="action" value="create_app">
         <div><label for="app_name">App Name (Identifier):</label><input type="text" id="app_name" name="app_name" required></div>
         <div><label for="description">Description:</label><input type="text" id="description" name="description"></div>
+        <div><label for="url">URL (relative or absolute):</label><input type="text" id="url" name="url" placeholder="e.g. apps/app_view_homework.php or https://external.example.com"></div>
         <button type="submit">Register App</button>
     </form>
     <h3>Registered Apps</h3>
     <table>
-        <thead><tr><th>App Name</th><th>Description</th><th>Actions</th></tr></thead>
+        <thead><tr><th>App Name</th><th>Description</th><th>URL</th><th>Actions</th></tr></thead>
         <tbody id="apps-table-body">
             <?php foreach($apps as $app): ?>
             <tr id="app-row-<?= $app['id'] ?>">
                 <td><?= htmlspecialchars($app['app_name']) ?></td>
                 <td><?= htmlspecialchars($app['description']) ?></td>
+                <td>
+                    <?php if (!empty($app['url'])): ?>
+                        <?php $isExternal = (strpos($app['url'], 'http') === 0); ?>
+                        <a href="<?= htmlspecialchars($app['url'], ENT_QUOTES, 'UTF-8') ?>"<?= $isExternal ? ' target="_blank" rel="noopener"' : '' ?>><?= htmlspecialchars($app['url']) ?></a>
+                    <?php endif; ?>
+                </td>
                 <td>
                     <form method="post" class="ajax-form" data-confirm="Are you sure? This will remove the permission from all groups.">
                         <input type="hidden" name="action" value="delete_app"><input type="hidden" name="app_id" value="<?= $app['id'] ?>">
@@ -126,18 +134,30 @@ document.addEventListener('DOMContentLoaded', function() {
         const messageDiv = document.createElement('div');
         messageDiv.className = `message ${status}`;
         messageDiv.textContent = message;
-        messageContainer.innerHTML = '';
         messageContainer.appendChild(messageDiv);
+
+        // Trigger reflow to ensure transition plays
+        void messageDiv.offsetWidth;
+        messageDiv.classList.add('show');
+
         setTimeout(() => {
-            messageDiv.style.transition = 'opacity 0.5s';
-            messageDiv.style.opacity = '0';
-            setTimeout(() => messageDiv.remove(), 500);
-        }, 3000);
+            messageDiv.classList.remove('show');
+            messageDiv.addEventListener('transitionend', () => messageDiv.remove(), { once: true });
+        }, 3000); // Message visible for 3 seconds
     }
 
     function addNewAppToUI(app) {
         const appsTableBody = document.getElementById('apps-table-body');
-        const newRowHTML = `<tr id="app-row-${app.id}"><td>${app.name}</td><td>${app.description}</td><td><form method="post" class="ajax-form" data-confirm="Are you sure? This will remove the permission from all groups."><input type="hidden" name="action" value="delete_app"><input type="hidden" name="app_id" value="${app.id}"><button type="submit" class="delete-btn">Delete</button></form></td></tr>`;
+        // Render URL cell; if provided render as a link, otherwise leave blank
+        let urlCell = '';
+        if (app.url) {
+            const isExternal = app.url.indexOf('http') === 0;
+            const target = isExternal ? ' target="_blank" rel="noopener"' : '';
+            urlCell = `<td><a href="${app.url.replace(/"/g,'\"')}"${target}>${app.url.replace(/</g,'&lt;')}</a></td>`;
+        } else {
+            urlCell = '<td></td>';
+        }
+        const newRowHTML = `<tr id="app-row-${app.id}"><td>${app.name}</td><td>${app.description}</td>${urlCell}<td><form method="post" class="ajax-form" data-confirm="Are you sure? This will remove the permission from all groups."><input type="hidden" name="action" value="delete_app"><input type="hidden" name="app_id" value="${app.id}"><button type="submit" class="delete-btn">Delete</button></form></td></tr>`;
         appsTableBody.insertAdjacentHTML('beforeend', newRowHTML);
         const permissionForms = document.querySelectorAll('.group-permissions-checkboxes');
         permissionForms.forEach(formDiv => {

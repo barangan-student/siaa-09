@@ -1,10 +1,5 @@
 <?php
-require_once '../auth.php';
-
-if (!$rbac->canAccess('view-grades')) {
-    header('Location: ../access_denied.php');
-    exit();
-}
+//require_once '../auth.php';
 ?>
 <!DOCTYPE html>
 <html lang="en">

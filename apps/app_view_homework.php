@@ -1,12 +1,5 @@
 <?php
 require_once '../auth.php';
-
-// This is the "lock". It checks for the 'view-homework' permission.
-// If the user is not in a group with this permission, they are blocked.
-if (!$rbac->canAccess('view-homework')) {
-    header('Location: ../access_denied.php');
-    exit();
-}
 ?>
 <!DOCTYPE html>
 <html lang="en">

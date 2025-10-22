@@ -61,10 +61,10 @@ switch ($action) {
         break;
 
     case 'create_app':
-        $appName = $_POST['app_name']; $description = $_POST['description'];
-        if ($rbac->createApp($appName, $description)) {
+        $appName = $_POST['app_name']; $description = $_POST['description']; $url = $_POST['url'] ?? '';
+        if ($rbac->createApp($appName, $description, $url)) {
             $newAppId = $rbac->pdo->lastInsertId();
-            $response = ['status' => 'success', 'message' => 'App registered.', 'newApp' => ['id' => $newAppId, 'name' => $appName, 'description' => $description]];
+            $response = ['status' => 'success', 'message' => 'App registered.', 'newApp' => ['id' => $newAppId, 'name' => $appName, 'description' => $description, 'url' => $url]];
         } else { $response['message'] = 'Error: App name may already exist.'; }
         break;
 

@@ -44,9 +44,11 @@ $allApps = $rbac->getAllApps();
                     $accessibleAppCount++;
                     // Create a user-friendly link text from the app name
                     $linkText = ucwords(str_replace('-', ' ', $app['app_name']));
-                    // Determine the correct file path
-                    $filePath = "apps/app_" . str_replace('-', '_', $app['app_name']) . ".php";
-                    echo "<a href='{$filePath}'>{$linkText}</a> ";
+                    // Use the app's configured URL when present; otherwise construct the conventional file path
+                    $url = !empty($app['url']) ? $app['url'] : "apps/app_" . str_replace('-', '_', $app['app_name']) . ".php";
+                    // If the URL looks external (starts with http), open in a new tab
+                    $target = (strpos($url, 'http') === 0) ? ' target="_blank" rel="noopener"' : '';
+                    echo "<a href='" . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . "'{$target}>" . htmlspecialchars($linkText, ENT_QUOTES, 'UTF-8') . "</a> ";
                 }
             }
 
